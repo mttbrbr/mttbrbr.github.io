@@ -13,6 +13,12 @@
  *
  * Build: gcc -O3 -march=native kolmogorov.c -o kolmogorov -lm
  * Run:   ./kolmogorov outdir nu tend F
+ *
+ * Optional:
+ *   -DFIXED_ORDER   reproducible dot product: the order of the additions does
+ *                   not depend on P (see dot_fixed.c). Build with -ffp-contract=off.
+ *   SNAP=file       environment variable: append the vorticity of run 0 to this
+ *                   file at every output time, to compare builds (compare_builds.py).
  */
 #define _DEFAULT_SOURCE
 #include <stdio.h>
@@ -27,6 +33,26 @@ static double dx, nu = 0.005, alpha = 0.1, F = 0.2; static int kf = 4;
 #define I(i, j) ((((j) + N) % N) * N + (((i) + N) % N))
 
 static int P = 1;   /* partitions used by the dot products of the current run */
+#ifdef FIXED_ORDER
+/* Reproducible version: chunks of 256 numbers, 16 virtual lanes inside each chunk,
+ * fixed tree, chunk values added in chunk order. A "process" owns whole chunks, so
+ * the sequence of additions is the same for P = 1, 2, 4, 8 (P must divide 16). */
+#define CH 256
+static double chunk_dot(const double *restrict a, const double *restrict b) {
+    double l[16] = {0};
+    for (int k = 0; k < CH; k += 16) for (int j = 0; j < 16; j++) l[j] += a[k + j] * b[k + j];
+    for (int h = 8; h >= 1; h /= 2) for (int j = 0; j < h; j++) l[j] += l[j + h];
+    return l[0];
+}
+static double dot(const double *a, const double *b) {
+    double chunk[N * N / CH];
+    int per = (N * N / CH) / P;                   /* whole chunks per "process" */
+    for (int p = 0; p < P; p++)
+        for (int c = p * per; c < (p + 1) * per; c++) chunk[c] = chunk_dot(a + c * CH, b + c * CH);
+    double s = 0; for (int c = 0; c < N * N / CH; c++) s += chunk[c];   /* the reduction, fixed order */
+    return s;
+}
+#else
 static double dot(const double *a, const double *b) {
     double part[64] = {0};
     int rows = N / P;
@@ -38,6 +64,7 @@ static double dot(const double *a, const double *b) {
     double s = 0; for (int p = 0; p < P; p++) s += part[p];   /* the reduction */
     return s;
 }
+#endif
 static void lap(const double *x, double *y) {
     for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
         y[I(i, j)] = (x[I(i + 1, j)] + x[I(i - 1, j)] + x[I(i, j + 1)] + x[I(i, j - 1)] - 4 * x[I(i, j)]) / (dx * dx);
@@ -98,6 +125,7 @@ int main(int argc, char **argv) {
 
     char path[512]; snprintf(path, sizeof path, "%s/divergence_nu%g_F%g.csv", dir, nu, F);
     FILE *f = fopen(path, "w");
+    const char *snapname = getenv("SNAP"); FILE *snap = snapname ? fopen(snapname, "wb") : NULL;
     fprintf(f, "t,diff_P2,diff_P4,diff_P8,diff_ulp,E_P1,E_P2,E_P4,E_P8,Z_P1,Z_P2,Z_P4,Z_P8\n");
     long steps = (long)(tend / dt + 0.5);
     double Esum[NR] = {0}, Zsum[NR] = {0}; long nstat = 0;
@@ -115,6 +143,7 @@ int main(int argc, char **argv) {
             for (int r = 1; r < NR; r++) { double s2 = 0; for (int k = 0; k < N * N; k++) s2 += (w[r][k] - w[0][k]) * (w[r][k] - w[0][k]); d[r] = sqrt(s2) / n1; }
             fprintf(f, "%.3f,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e\n", s * dt, d[1], d[2], d[3], d[4],
                     E[0], E[1], E[2], E[3], Z[0], Z[1], Z[2], Z[3]);
+            if (snap) fwrite(w[0], sizeof(double), N * N, snap);
             if (s * dt >= tend / 2) { for (int r = 0; r < NR; r++) { Esum[r] += E[r]; Zsum[r] += Z[r]; } nstat++; }
         }
         if (s == steps) break;
@@ -128,7 +157,7 @@ int main(int argc, char **argv) {
             for (int k = 0; k < N * N; k++) w[r][k] = w[r][k] / 3 + 2.0 / 3 * (w2[k] + dt * k1[k]);
         }
     }
-    fclose(f);
+    fclose(f); if (snap) fclose(snap);
     for (int r = 0; r < NR; r++) {                   /* final vorticity fields */
         snprintf(path, sizeof path, "%s/vorticity_nu%g_F%g_run%d.csv", dir, nu, F, r);
         FILE *g = fopen(path, "w");
