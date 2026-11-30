@@ -3,6 +3,7 @@ title: "Segregated vs Coupled: Solving Pressure and Velocity Together"
 date: 2026-11-22
 tech: ["C", "CFD", "Numerical Methods", "Linear Algebra"]
 excerpt: "SIMPLE solves velocity and pressure one after the other; a coupled solver solves them at once. Same equations, same mesh, same answer: measured on a lid-driven cavity, the difference is 12 outer iterations against thousands, paid with memory and a harder linear system."
+published: false
 ---
 
 ## Technical Index

@@ -3,6 +3,7 @@ title: "Compiler Flags, Precision and Cache: What Really Speeds Up a CFD Solver"
 date: 2026-11-22
 tech: ["C", "OpenFOAM", "Linux", "Hardware"]
 excerpt: "Native compilation, -ffast-math, single and mixed precision, big caches: which of them actually make a CFD solver faster? A small C model of OpenFOAM's linear solver answers with numbers, and explains why -march=native gave me 2% and mixed precision 27%."
+published: false
 ---
 
 ## Technical Index

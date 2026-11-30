@@ -3,6 +3,7 @@ title: "What Numerical Diffusion Really Is"
 date: 2026-11-22
 tech: ["C", "CFD", "Numerical Methods"]
 excerpt: "Numerical diffusion is not a vague error: it is a real viscosity that the scheme adds to your equations, and it can be predicted and measured to three digits. A few lines of C show how big it is and where it comes from."
+published: false
 ---
 
 ## Technical Index

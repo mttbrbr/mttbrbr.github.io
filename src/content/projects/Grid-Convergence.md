@@ -3,6 +3,7 @@ title: "Is My Mesh Fine Enough? Richardson Extrapolation and the GCI"
 date: 2026-11-22
 tech: ["C", "CFD", "Verification", "Numerical Methods"]
 excerpt: "Three meshes and a formula tell you the order your solver really achieves, an estimate of the mesh-independent answer and an error band. Applied to a lid-driven cavity on five meshes from 16² to 256², including what happens when the meshes are too coarse for the method to work."
+published: false
 ---
 
 ## Technical Index

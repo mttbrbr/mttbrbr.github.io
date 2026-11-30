@@ -3,6 +3,7 @@ title: "Hyperviscosity in DNS: More Reynolds Number for Free?"
 date: 2026-11-22
 tech: ["C", "DNS", "Turbulence", "FFTW"]
 excerpt: "Replacing the viscous term with a higher power of the Laplacian pushes all the dissipation to the smallest resolved scales: on the same 64³ grid, the equivalent Reynolds number goes from 47 to 123. A pseudo-spectral 3D turbulence code shows what is gained, and the price: a bottleneck that piles energy up near the cutoff, and equations that are no longer Navier-Stokes."
+published: false
 ---
 
 ## Technical Index

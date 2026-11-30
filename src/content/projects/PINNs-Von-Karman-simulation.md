@@ -3,6 +3,7 @@ title: "Deep Parametric PINN: Von Kármán Wake"
 date: 2026-05-05
 tech: ["PyTorch", "Python", "DeepXDE"]
 excerpt: "Parametric neural solver for Von Kármán vortex shedding using SIREN activations and RAR refinement ($Re \\in [20, 150]$)."
+published: false
 ---
 
 

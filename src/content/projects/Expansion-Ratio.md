@@ -3,6 +3,7 @@ title: "Mesh Expansion Ratio: When Cell-Size Jumps Matter"
 date: 2026-11-22
 tech: ["C", "CFD", "Meshing", "OpenFOAM"]
 excerpt: "A 2:1 jump in cell size wrecks the local truncation error, and the solution of a diffusion problem does not care. A wave crossing the same jump is partly reflected as grid-scale noise, a hundred times more than across a gradual transition. Two 1D experiments on what the expansion-ratio rules of thumb are really about."
+published: false
 ---
 
 ## Technical Index

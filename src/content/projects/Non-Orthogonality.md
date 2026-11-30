@@ -3,6 +3,7 @@ title: "Mesh Non-Orthogonality: What checkMesh Is Warning You About"
 date: 2026-11-22
 tech: ["C", "CFD", "OpenFOAM", "Meshing"]
 excerpt: "On a non-orthogonal mesh, an uncorrected Laplacian does not just lose accuracy: it converges to the wrong answer, and refining the mesh does not help. Measured on a sheared mesh with an exact solution, with OpenFOAM's orthogonal, uncorrected and corrected schemes."
+published: false
 ---
 
 ## Technical Index

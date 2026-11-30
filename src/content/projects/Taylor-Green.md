@@ -3,6 +3,7 @@ title: "When the Scheme Becomes the Viscosity: the Taylor-Green Vortex"
 date: 2026-11-22
 tech: ["C", "CFD", "Turbulence", "LES"]
 excerpt: "The Taylor-Green vortex at Re = 1600 solved with central, linearUpwind and upwind convection. Upwind gets the peak dissipation almost right, and 89% of it comes from the scheme, not from the viscosity. Measuring how much of a turbulent flow's dissipation is physics and how much is numerics."
+published: false
 ---
 
 ## Technical Index

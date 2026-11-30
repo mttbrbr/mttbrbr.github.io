@@ -68,7 +68,7 @@ function build(
 
 /** Projects and notes merged into a single, date-sorted feed. */
 export async function getAllEntries(): Promise<Entry[]> {
-  const projects = await getCollection('projects');
+  const projects = await getCollection('projects', (p) => p.data.published);
   const notes = SHOW_NOTES ? await getCollection('notes', (n) => n.data.published) : [];
   return [
     ...projects.map((p) => build('project', p, p.data.tech)),

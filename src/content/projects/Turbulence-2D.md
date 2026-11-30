@@ -3,6 +3,7 @@ title: "Turbulence in Two Dimensions: Vortices That Grow Instead of Breaking Up"
 date: 2026-11-22
 tech: ["C", "DNS", "Turbulence", "FFTW"]
 excerpt: "In 3D turbulence large eddies break into smaller ones and energy is dissipated at the smallest scales. In 2D the opposite happens: vortices merge and grow, energy is almost conserved and only enstrophy cascades to small scales. A pseudo-spectral DNS of decaying 2D turbulence shows the difference, and why the textbook spectrum is not what you get."
+published: false
 ---
 
 ## Technical Index
