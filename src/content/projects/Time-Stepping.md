@@ -3,6 +3,7 @@ title: "Stable Is Not Accurate: Time Steps and Crank-Nicolson"
 date: 2026-11-22
 tech: ["C", "CFD", "Numerical Methods", "OpenFOAM"]
 excerpt: "Implicit schemes let you take huge time steps without blowing up. But a stable answer can still lose 80% of a wave in one period, and Crank-Nicolson can turn a step upside down. Euler, backward, Crank-Nicolson and RK4 measured with the spatial error removed."
+published: false
 ---
 
 ## Technical Index

@@ -3,6 +3,7 @@ title: "How Accurately Should You Solve Each Linear System? relTol, Measured"
 date: 2026-11-22
 tech: ["C", "CFD", "OpenFOAM", "Linear Algebra"]
 excerpt: "Every outer iteration of a CFD solver solves linear systems that the next iteration will throw away. Solving them too accurately wastes time, too loosely breaks convergence. A sweep of the tolerances of SIMPLE and a coupled solver shows where the sweet spot is: solving the pressure to 1e-6 was 10 times slower and converged in exactly the same number of iterations."
+published: false
 ---
 
 ## Technical Index

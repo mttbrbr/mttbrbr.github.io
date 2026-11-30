@@ -9,6 +9,8 @@ const projects = defineCollection({
     date: z.coerce.date(),
     tech: z.array(z.string()).default([]),
     excerpt: z.string(),
+    /** false: kept in the repo for review, not built or listed. */
+    published: z.boolean().default(true),
   }),
 });
 

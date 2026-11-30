@@ -3,6 +3,7 @@ title: "Mesh Skewness: The Interpolation Error That Refinement Does Not Fix"
 date: 2026-11-22
 tech: ["C", "CFD", "Meshing", "OpenFOAM"]
 excerpt: "When a face centre is not where the line between two cell centres crosses the face, linear interpolation evaluates the field at the wrong point. On a skewed mesh the Gauss gradient keeps an error of 14% at skewness 0.1 whatever the resolution; the skew correction brings it back to second order."
+published: false
 ---
 
 ## Technical Index

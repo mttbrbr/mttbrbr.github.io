@@ -3,6 +3,7 @@ title: "Fourier Neural Operators for CFD"
 date: 2026-05-18
 tech: ["Python", "PyTorch", "Deep Learning", "CFD"]
 excerpt: "Exploring the theoretical foundations and application of Fourier Neural Operators (FNO) and Geo-FNO for modeling complex fluid dynamics."
+published: false
 ---
 
 ## Technical Index

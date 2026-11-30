@@ -3,6 +3,7 @@ title: "Amdahl's Law, Measured: Why Twice the Cores Is Not Half the Time"
 date: 2026-11-22
 tech: ["C", "OpenMP", "MPI", "HPC"]
 excerpt: "Amdahl's law predicts the speedup of a program with a serial part, and on compute-bound work it is accurate to a few percent. A memory-bound kernel with no serial part at all stops at about 1.2x, and a CFD halo-exchange code shows 55% strong-scaling efficiency on four. Measuring what limits parallel speedup on a real machine."
+published: false
 ---
 
 ## Technical Index

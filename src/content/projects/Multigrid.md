@@ -3,6 +3,7 @@ title: "Why Multigrid Always Wins: Solving the Pressure Equation"
 date: 2026-11-22
 tech: ["C", "CFD", "Numerical Methods", "Linear Algebra"]
 excerpt: "Gauss-Seidel, conjugate gradient and multigrid on the same pressure equation, from 225 to a million unknowns. The first two get slower and slower as the mesh grows; multigrid needs 8 cycles every time. This is why GAMG is the default for pressure in OpenFOAM."
+published: false
 ---
 
 ## Technical Index

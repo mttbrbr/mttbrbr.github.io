@@ -18,7 +18,7 @@ excerpt: "Storing velocity and pressure in the same place makes a solver simple,
 
 A finite-volume solver for incompressible flow has to decide where velocity and pressure live. There are two classic answers.
 
-- **Staggered grid** (Harlow and Welch, 1965): pressure at the cell centres, each velocity component on the faces it crosses. This is what I used in the [segregated vs coupled article](/projects/openfoam-coupled-solver/). It is very robust, but it gets awkward on unstructured meshes, where faces have arbitrary orientations and every component would need its own control volumes.
+- **Staggered grid** (Harlow and Welch, 1965): pressure at the cell centres, each velocity component on the faces it crosses. It is very robust, but it gets awkward on unstructured meshes, where faces have arbitrary orientations and every component would need its own control volumes.
 - **Collocated grid**: velocity and pressure both at the cell centres. Every variable shares the same mesh, the same control volumes and the same data structures. This is what OpenFOAM, Fluent, STAR-CCM+ and practically every unstructured code do.
 
 The collocated grid is much simpler to implement on arbitrary meshes, but it comes with a famous problem: the **checkerboard**.
@@ -34,7 +34,7 @@ $$
 
 The pressure of the cell itself, $p_P$, cancels out. The gradient in cell $P$ only sees the cells two steps away. Now take a pressure field that alternates from cell to cell, $p = +1, -1, +1, -1, \ldots$: every $p_E - p_W$ is zero, so its gradient is **exactly zero everywhere**. The momentum equation does not feel it at all. In 2D the alternating pattern looks like a chessboard, hence the name.
 
-The continuity equation has the same blind spot. If the velocity on a face is the average of the two cells, the mass balance of cell $P$ depends only on $u_E$ and $u_W$, never on $u_P$. The discrete equations split into two (in 3D, eight) families of cells that never talk to each other. Each family gets its own pressure level, and any zig-zag between them is a valid solution.
+The continuity equation has the same blind spot. If the velocity on a face is the average of the two cells, the mass balance of cell $P$ depends only on $u_E$ and $u_W$, never on $u_P$. The discrete equations split into families of cells (two in 1D, four in 2D, eight in 3D) that never talk to each other. Each family gets its own pressure level, and any zig-zag between them is a valid solution.
 
 The classic cure is **Rhie–Chow interpolation** (Rhie and Chow, 1983). The face velocity is not the plain average of the cells, but the average corrected by the difference between the *compact* pressure gradient across the face and the average of the cell gradients:
 
@@ -91,7 +91,7 @@ Three different outcomes:
 
 *Magnitude of the velocity with standard Rhie–Chow in the hydrostatic test: the fluid should be at rest. Darker = faster.*
 
-- **The balanced force fixes both.** If the body force is evaluated on the faces and enters the face velocity exactly like the pressure gradient, and the cell force is reconstructed from the face forces in the same way as the cell pressure gradient, then pressure and force cancel identically at every face. The fluid stays at rest to machine precision, and the pressure is exact.
+- **The balanced force fixes both.** If the body force is evaluated on the faces and enters the face velocity exactly like the pressure gradient, and the cell force is reconstructed from the face forces in the same way as the cell pressure gradient, then pressure and force cancel identically at every face. The fluid stays at rest down to the level of the iterative convergence, and the pressure matches the exact one to the same level.
 
 <a name="refine"></a>
 ## 5. Refining the mesh
@@ -111,7 +111,7 @@ Do these errors disappear with a finer mesh?
 - The spurious velocity of standard Rhie–Chow drops by 4 at each refinement: it is proportional to the cell size squared. Rhie–Chow is consistent, its error goes away with the mesh.
 - The balanced version is exact on every mesh.
 
-So refinement helps, but on a real mesh "small" may not be small enough. With a density ratio of 1000, as between water and air, the force jump at an interface is a thousand times larger than in this test, and surface tension adds an even sharper force concentrated exactly on the interface. Spurious currents of that size can be comparable to the real flow.
+So refinement helps, but on a real mesh "small" may not be small enough. Between water and air the body force $\rho g$ jumps by a factor of 1000 across the interface, a far sharper jump than in this test, and surface tension adds an even sharper force concentrated exactly on the interface. Spurious currents of that size can be comparable to the real flow.
 
 <a name="practice"></a>
 ## 6. What this means in practice

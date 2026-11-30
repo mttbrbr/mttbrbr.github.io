@@ -3,6 +3,7 @@ title: "Gauss linear or leastSquares? Gradient Schemes on Imperfect Meshes"
 date: 2026-11-22
 tech: ["C", "CFD", "Meshing", "OpenFOAM"]
 excerpt: "Two lines in every fvSchemes file decide how cell gradients are computed. On a regular mesh the choice does not matter. On a skewed or irregular one, the Gauss gradient keeps a 12-42% error at any resolution while least squares converges. Measured on five kinds of mesh, plus what a limiter costs."
+published: false
 ---
 
 ## Technical Index
