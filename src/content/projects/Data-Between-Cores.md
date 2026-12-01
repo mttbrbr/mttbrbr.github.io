@@ -37,7 +37,7 @@ First, the raw cost. [pingpong.c](/assets/projects/Data-Between-Cores/pingpong.c
 ### Test configuration
 - CPU: Intel Core i7-1165G7, 4 physical cores (8 threads), L2 1.25 MB per core, L3 12 MB shared
 - RAM: 16 GB
-- Open MPI 5.0, GCC 16.2, `-O3 -march=native`, processes pinned with `--bind-to core`
+- Open MPI 5.0, GCC 16.2, `-O3 -march=native`, processes pinned to separate physical cores (`--bind-to core`; the ping-pong uses logical CPUs 0 and 1)
 - OS: CachyOS Linux, default `powersave` governor: single numbers are noisy, so every result below is a median or a best of several runs
 
 ![One-way time of an MPI message between two cores](/assets/projects/Data-Between-Cores/pingpong_latency.svg)
@@ -86,7 +86,7 @@ How many values have to be exchanged, and with how many neighbours, is decided b
 | scotch\* | 3 050 | 0.16 | 48 | 3 |
 | metis\* | 2 989 | 0.16 | 47 | 3 |
 
-*Cut faces: faces whose two cells belong to different subdomains (count and % of all faces). Halo: values exchanged by all subdomains together per iteration for one field in double precision, one 8-byte value per cut face in each direction, in KB. Max nbrs: the largest number of other subdomains one subdomain exchanges with.*
+*Cut faces: faces whose two cells belong to different subdomains (count and % of all faces). Halo: values exchanged by all subdomains together per iteration for one field in double precision, one 8-byte value per cut face in each direction, in KB (1 KB = 1024 bytes). Max nbrs: the largest number of other subdomains one subdomain exchanges with.*
 
 **Load balance**
 
@@ -156,16 +156,16 @@ I ran it on two meshes, because the answer depends on where the data lives:
 *Times in milliseconds per iteration, median of 5 runs. Compute: slowest process. Exchange and sync/wait: average over processes. Iteration: wall time of the slowest process. Speedup: in each run, time on 1 core divided by time on 4 cores, then the median over the 5 runs (1 core: about 0.74 ms small, 3.30 ms big). Each column is a separate median, so Iteration and Speedup on the same row do not match exactly; the run-to-run spread is often ±15% or more, so differences of a few percent between scotch\* and metis\* are noise.*
 
 ### Random: four cores slower than one
-With a random split on the big mesh, each process owns 233 000 cells but needs a halo of about **477 000 cells** from the others: twice its own size. Every iteration moves 15 MB between cores (less than the 21.8 MB of the table above, which counts one value per cut face: here a halo cell is sent once even when it touches several cut faces), and that alone takes longer than the whole serial iteration (6.0 ms against 3.3 ms; on the small mesh, 0.91 ms against 0.74 ms). Even the compute part is slower than it should be: neighbours are scattered across a huge halo array, so the sweep loses the locality that the BFS numbering gives to the other methods. Result: **0.36×**, four cores are almost three times *slower* than one.
+With a random split on the big mesh, each process owns 233 000 cells but needs a halo of about **477 000 cells** from the others: twice its own size. Every iteration moves 15 MB between cores (less than the 22.3 MB, or 21 777 KB, of the table above, which counts one value per cut face: here a halo cell is sent once even when it touches several cut faces), and that alone takes longer than the whole serial iteration (6.0 ms against 3.3 ms; on the small mesh, 0.91 ms against 0.74 ms). Even the compute part is slower than it should be: neighbours are scattered across a huge halo array, so the sweep loses the locality that the BFS numbering gives to the other methods. Result: **0.36×**, four cores are almost three times *slower* than one.
 
 ### Simple: no communication, but someone waits
 Simple exchanges almost nothing (16 KB per iteration, 0.003–0.013 ms). Its problem is the empty block: one core does nothing, and one has 37.5% more cells than the others. Everybody waits for that one in the `Allreduce`: the sync time is 2–3× higher than with the graph methods. On the small mesh this costs a lot (2.30× vs 3.00×).
 
 ### Graph methods: what is left is the hardware
-With scotch\* and metis\* the exchange is about **5 µs per iteration** on the small mesh, about 2% of the time, and the load is balanced. On the small mesh they reach **3×** on 4 cores. The missing part is the remaining waiting (the cores do not run at exactly the same speed) and the fact that one core alone runs at a higher turbo clock than four together.
+With scotch\* and metis\* the exchange is about **5 µs per iteration** on the small mesh, about 2% of the time, and the load is balanced. On the small mesh they reach **3×** on 4 cores. The missing part is the remaining waiting (the cores do not run at exactly the same speed) and probably the fact that, with turbo boost, one core alone can run at a higher clock than four together (I did not measure the clock).
 
 ### The big mesh: bandwidth is shared
-On the big mesh *every* method stops at about **2×**, and simple looks almost as good as the others. The reason is not communication, which is still around 0.02 ms: the sweep is memory-bound, and the four cores share the same memory bus. Running the graph methods on 2 and 4 cores shows it:
+On the big mesh every method except random stops at about **2×**, and simple looks almost as good as the others. The reason is not communication, which is still around 0.02 ms: the sweep is memory-bound, and the four cores share the same memory bus. Running the graph methods on 2 and 4 cores shows it:
 
 | Mesh | 2 cores | 4 cores |
 |---|---|---|
@@ -181,7 +181,7 @@ On the big mesh each added core contributes less and less, because it competes f
 
 A 4-core laptop is not a cluster, but the mechanisms are the same, and on a cluster they are usually worse:
 
-- **Use a graph partitioner on real geometries.** In OpenFOAM, `scotch` (the usual default) or `metis` in `decomposeParDict`. `simple` and `hierarchical` are fine on box-shaped domains and a trap on everything else. `decomposePar` prints the number of processor faces and the cell imbalance: they are exactly the numbers in the tables above, and worth reading before launching a long run.
+- **Use a graph partitioner on real geometries.** In OpenFOAM, `scotch` (the most common choice) or `metis` in `decomposeParDict`. `simple` and `hierarchical` are fine on box-shaped domains and a trap on everything else. `decomposePar` prints the number of processor faces and the cell imbalance: they are exactly the numbers in the tables above, and worth reading before launching a long run.
 - **Imbalance is paid by everyone.** The run goes at the speed of the slowest process, at every iteration, at every global reduction. A few percent of extra cells on one processor is a few percent on the whole run.
 - **Messages have a fixed cost.** With 0.3 µs on-chip and more between nodes, a solver that sends many small messages is limited by latency, not bandwidth. Fewer neighbours per subdomain means fewer messages.
 - **Surface grows relative to volume.** Splitting a mesh into more and more subdomains (strong scaling) shrinks the cells per core faster than the halo. At some point exchange and waiting dominate: this is why every case has a sweet spot in cells per core, and why it is worth measuring it instead of guessing.

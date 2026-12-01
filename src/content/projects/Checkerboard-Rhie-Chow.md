@@ -42,7 +42,7 @@ $$
 u_f = \overline{u}_f - \overline{D}_f\left[\frac{p_N - p_P}{\Delta x} - \overline{\left(\frac{\partial p}{\partial x}\right)}_f\right]
 $$
 
-where $D = \text{volume}/a_P$ comes from the momentum equation. For a smooth pressure the bracket is tiny, of the order of $\Delta x^2$, and nothing changes. For a zig-zag pressure the compact gradient $(p_N - p_P)/\Delta x$ is large while the average of the cell gradients is zero: the zig-zag now drives mass through the faces, the continuity equation sees it, and the pressure correction removes it. In OpenFOAM this is exactly what the `HbyA`, `rAU` and `phiHbyA` construction in `pEqn.H` does.
+where $D = \text{volume}/a_P$ comes from the momentum equation. For a smooth pressure the bracket is tiny, of the order of $\Delta x^2$, and nothing changes. For a zig-zag pressure the compact gradient $(p_N - p_P)/\Delta x$ is large while the average of the cell gradients is zero: the zig-zag now drives mass through the faces, the continuity equation sees it, and the pressure correction removes it. In OpenFOAM the `HbyA`, `rAU` and `phiHbyA` construction in `pEqn.H` does the same thing in an equivalent form: the face flux is the interpolated `HbyA` minus `rAU` times the compact pressure gradient across the face.
 
 <a name="experiment"></a>
 ## 3. The experiment
@@ -77,7 +77,7 @@ This force can be balanced by pressure alone. The exact solution is a fluid **pe
 | Variant | Maximum velocity | Maximum pressure error |
 |---|---|---|
 | linear interpolation | 2·10⁻⁵ | **0.16**, alternating |
-| Rhie–Chow | **0.125** | 0.08, at the jump |
+| Rhie–Chow | **0.125** | 0.08, at the jump and at the walls |
 | Rhie–Chow + balanced force | 2·10⁻⁵ | 2·10⁻⁶ |
 
 *32 × 32 cells. Velocities around 10⁻⁵ are the level of the iterative convergence, i.e. zero. The pressure range is about ±2.5.*
@@ -85,7 +85,7 @@ This force can be balanced by pressure alone. The exact solution is a fluid **pe
 Three different outcomes:
 
 - **Linear interpolation keeps the fluid at rest, but the pressure is a checkerboard.** The odd and even rows of cells solve two separate problems, each correct on its own but shifted with respect to the other: the error alternates row by row over the whole domain. The velocity is right only because the momentum equation cannot see the zig-zag in the first place.
-- **Rhie–Chow fixes the pressure, but the fluid starts to move.** The pressure is smooth, but a spurious flow appears, up to 0.125 in velocity, concentrated around the jump. The reason is subtle: the cell momentum equations balance the cell-averaged force, while the Rhie–Chow face velocity is driven by the *compact* pressure gradient across each face. At the face where the force jumps, the two no longer agree, and the mismatch pushes mass across the face.
+- **Rhie–Chow fixes the pressure, but the fluid starts to move.** The checkerboard is gone and the pressure stays close to the tent, but a spurious velocity appears, up to 0.125, in the rows of cells next to the jump and next to the bottom and top walls. The reason is subtle: the Rhie–Chow face velocity is driven by the *compact* pressure gradient across each face, while the momentum equation of a cell balances its force against the cell gradient, the average over its two faces. In a cell next to the jump, one face sees the slope of the tent and the other a flat pressure, so the cell gradient balances only part of the force (about 60% in this run), and the rest accelerates the fluid, towards the jump from both sides. Next to a wall the cell gradient is built with the wall value of the pressure, and the same mismatch appears. Most of this velocity lives in the cell values: the face fluxes, which carry the mass, stay below 0.006. But the cell values are the velocity field the solver reports.
 
 ![Spurious velocity with standard Rhie-Chow](/assets/projects/Checkerboard-Rhie-Chow/spurious_map.png)
 
@@ -109,15 +109,15 @@ Do these errors disappear with a finer mesh?
 
 - The checkerboard of the linear interpolation halves at each refinement: it is proportional to the cell size.
 - The spurious velocity of standard Rhie–Chow drops by 4 at each refinement: it is proportional to the cell size squared. Rhie–Chow is consistent, its error goes away with the mesh.
-- The balanced version is exact on every mesh.
+- The balanced version is exact on every mesh, up to the iterative convergence.
 
-So refinement helps, but on a real mesh "small" may not be small enough. Between water and air the body force $\rho g$ jumps by a factor of 1000 across the interface, a far sharper jump than in this test, and surface tension adds an even sharper force concentrated exactly on the interface. Spurious currents of that size can be comparable to the real flow.
+So refinement helps, but on a real mesh "small" may not be small enough. Between water and air the body force $\rho g$ jumps by a factor of about 800 across the interface, a far sharper jump than in this test, and surface tension adds an even sharper force concentrated exactly on the interface. Spurious currents of that size can be comparable to the real flow.
 
 <a name="practice"></a>
 ## 6. What this means in practice
 
-- **Every collocated solver needs Rhie–Chow, or an equivalent.** In OpenFOAM it is built into the pressure equation of every solver (`HbyA`, `phiHbyA`, `rAU`). It is not optional and it is not a setting: without it, the pressure would not be determined.
-- **Rhie–Chow has side effects.** Depending on how it is written, the converged solution can depend on the under-relaxation factor or on the time step. Modern implementations, including OpenFOAM's `ddtCorr`, add corrections to remove these dependencies.
+- **Every collocated solver needs Rhie–Chow, or an equivalent.** In OpenFOAM it is built into the pressure equation of every solver (`HbyA`, `phiHbyA`, `rAU`). It is not optional and it is not a setting: without it, nothing would stop the pressure from checkerboarding.
+- **Rhie–Chow has side effects.** Depending on how it is written, the converged solution can depend on the under-relaxation factor or on the time step. Modern implementations add corrections to remove these dependencies; OpenFOAM's `ddtCorr` is the one for the time step.
 - **Body forces must be balanced with the pressure gradient.** This is why OpenFOAM's buoyant and multiphase solvers do not solve for $p$ directly, but for $p_{rgh} = p - \rho\,\mathbf{g}\cdot\mathbf{h}$, and add the gravity term on the faces (`ghf * fvc::snGrad(rho)`) inside the flux, exactly like the "balanced force" variant here. The same idea for surface tension is the *balanced-force* algorithm of Francois et al. (2006).
 - **Spurious currents are a symptom.** In a VOF simulation of a droplet or a bubble at rest, any velocity is spurious; its magnitude is a standard check of how well a solver balances pressure, gravity and surface tension.
 - **When a pressure field looks noisy cell by cell, think of decoupling first.** A pressure that zig-zags while the velocity looks fine is the classic signature, whether from a missing correction, an inconsistent boundary condition or a force that is not balanced.
