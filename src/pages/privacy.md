@@ -2,7 +2,7 @@
 layout: ../layouts/Page.astro
 title: Privacy Policy
 ---
-**Last Updated:** November 13, 2025
+**Last Updated:** December 1, 2026
 
 ## Introduction
 
@@ -15,7 +15,7 @@ This is a personal blog with minimal data collection. I respect your privacy and
 The data controller for this website is:
 
 **Matteo Barbieri**  
-Email: privacy.mttbrbr@gmail.com
+Email: contact@mttbrbr.com
 
 ## Hosting and Technical Data
 
@@ -79,7 +79,7 @@ I may update this Privacy Policy from time to time. Any changes will be posted o
 
 If you have any questions or concerns about this Privacy Policy, please contact me at:
 
-**Email:** privacy.mttbrbr@gmail.com
+**Email:** contact@mttbrbr.com
 
 ## Legal Basis for Processing (GDPR)
 
