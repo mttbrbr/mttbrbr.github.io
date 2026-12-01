@@ -43,4 +43,4 @@ I'm always interested in discussing numerical methods, CFD optimization, or high
 
 - [GitHub — @mttbrbr](https://github.com/mttbrbr)
 - [LinkedIn — Matteo Barbieri](https://www.linkedin.com/in/matteo-barbieri-aeronautical/)
-- [Email — privacy.mttbrbr@gmail.com](mailto:privacy.mttbrbr@gmail.com)
+- [Email — contact@mttbrbr.com](mailto:contact@mttbrbr.com)
