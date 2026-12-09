@@ -21,6 +21,10 @@ A finite-volume solver for incompressible flow has to decide where velocity and 
 - **Staggered grid** (Harlow and Welch, 1965): pressure at the cell centres, each velocity component on the faces it crosses. It is very robust, but it gets awkward on unstructured meshes, where faces have arbitrary orientations and every component would need its own control volumes.
 - **Collocated grid**: velocity and pressure both at the cell centres. Every variable shares the same mesh, the same control volumes and the same data structures. This is what OpenFOAM, Fluent, STAR-CCM+ and practically every unstructured code do.
 
+<video src="/assets/projects/Checkerboard-Rhie-Chow/staggered.mp4" poster="/assets/projects/Checkerboard-Rhie-Chow/staggered_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*Staggered grid: pressure at the centres, each velocity component on the faces it crosses. Collocated grid: everything at the centres, so the values on the faces, where fluxes are computed, have to be interpolated.*
+
 The collocated grid is much simpler to implement on arbitrary meshes, but it comes with a famous problem: the **checkerboard**.
 
 <a name="blind"></a>
@@ -34,7 +38,15 @@ $$
 
 The pressure of the cell itself, $p_P$, cancels out. The gradient in cell $P$ only sees the cells two steps away. Now take a pressure field that alternates from cell to cell, $p = +1, -1, +1, -1, \ldots$: every $p_E - p_W$ is zero, so its gradient is **exactly zero everywhere**. The momentum equation does not feel it at all. In 2D the alternating pattern looks like a chessboard, hence the name.
 
+<video src="/assets/projects/Checkerboard-Rhie-Chow/blind_spot.mp4" poster="/assets/projects/Checkerboard-Rhie-Chow/blind_spot_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*With linear interpolation the face pressures of a zig-zag field are all zero, so the gradient in every cell is zero: the momentum equation feels no force at all.*
+
 The continuity equation has the same blind spot. If the velocity on a face is the average of the two cells, the mass balance of cell $P$ depends only on $u_E$ and $u_W$, never on $u_P$. The discrete equations split into families of cells (two in 1D, four in 2D, eight in 3D) that never talk to each other. Each family gets its own pressure level, and any zig-zag between them is a valid solution.
+
+<video src="/assets/projects/Checkerboard-Rhie-Chow/families.mp4" poster="/assets/projects/Checkerboard-Rhie-Chow/families_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*Combining the two blind spots, the pressure equation of a cell (with linear interpolation, in the interior) links it to the cells two steps away and skips its direct neighbours. The cells split into four families; nothing fixes their relative levels, and the result is a checkerboard. Walls break the pattern a little, which is why the coupling is weak rather than absent.*
 
 The classic cure is **Rhie–Chow interpolation** (Rhie and Chow, 1983). The face velocity is not the plain average of the cells, but the average corrected by the difference between the *compact* pressure gradient across the face and the average of the cell gradients:
 
@@ -43,6 +55,10 @@ u_f = \overline{u}_f - \overline{D}_f\left[\frac{p_N - p_P}{\Delta x} - \overlin
 $$
 
 where $D = \text{volume}/a_P$ comes from the momentum equation. For a smooth pressure the bracket is tiny, of the order of $\Delta x^2$, and nothing changes. For a zig-zag pressure the compact gradient $(p_N - p_P)/\Delta x$ is large while the average of the cell gradients is zero: the zig-zag now drives mass through the faces, the continuity equation sees it, and the pressure correction removes it. In OpenFOAM the `HbyA`, `rAU` and `phiHbyA` construction in `pEqn.H` does the same thing in an equivalent form: the face flux is the interpolated `HbyA` minus `rAU` times the compact pressure gradient across the face.
+
+<video src="/assets/projects/Checkerboard-Rhie-Chow/rhie_chow_face.mp4" poster="/assets/projects/Checkerboard-Rhie-Chow/rhie_chow_face_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*The Rhie–Chow bracket at one face. For a smooth pressure the compact slope across the face (orange) and the average of the cell slopes (blue) agree, and the face velocity is the plain average. For a zig-zag the cells see no slope but the face sees a steep one: mass flows through the face, continuity notices it, and the pressure correction removes it.*
 
 <a name="experiment"></a>
 ## 3. The experiment
@@ -82,14 +98,22 @@ This force can be balanced by pressure alone. The exact solution is a fluid **pe
 
 *32 × 32 cells. Velocities around 10⁻⁵ are the level of the iterative convergence, i.e. zero. The pressure range is about ±2.5.*
 
+<video src="/assets/projects/Checkerboard-Rhie-Chow/solver_runs.mp4" poster="/assets/projects/Checkerboard-Rhie-Chow/solver_runs_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*The three variants of collocated.c on the fluid at rest, 32 × 32 cells, iteration by iteration (first 20 iterations, then the converged state). Top: deviation from the exact pressure (orange too high, blue too low, colour scale ±0.15). Bottom: magnitude of the velocity (scale 0 to 0.15). Fields written by the solver itself with SNAP=1.*
+
 Three different outcomes:
 
 - **Linear interpolation keeps the fluid at rest, but the pressure is a checkerboard.** The odd and even rows of cells solve two separate problems, each correct on its own but shifted with respect to the other: the error alternates row by row over the whole domain. The velocity is right only because the momentum equation cannot see the zig-zag in the first place.
-- **Rhie–Chow fixes the pressure, but the fluid starts to move.** The checkerboard is gone and the pressure stays close to the tent, but a spurious velocity appears, up to 0.125, in the rows of cells next to the jump and next to the bottom and top walls. The reason is subtle: the Rhie–Chow face velocity is driven by the *compact* pressure gradient across each face, while the momentum equation of a cell balances its force against the cell gradient, the average over its two faces. In a cell next to the jump, one face sees the slope of the tent and the other a flat pressure, so the cell gradient balances only part of the force (about 60% in this run), and the rest accelerates the fluid, towards the jump from both sides. Next to a wall the cell gradient is built with the wall value of the pressure, and the same mismatch appears. Most of this velocity lives in the cell values: the face fluxes, which carry the mass, stay below 0.006. But the cell values are the velocity field the solver reports.
+- **Rhie–Chow fixes the pressure, but the fluid starts to move.** The checkerboard is gone and the pressure stays close to the tent, but a spurious velocity appears, up to 0.125, in the rows of cells next to the jump and next to the bottom and top walls. The reason is subtle: the Rhie–Chow face velocity is driven by the *compact* pressure gradient across each face, while the momentum equation of a cell balances its force against the cell gradient, the average over its two faces. In a cell next to the jump, one face sees a steep pressure slope (about 1.2 g in this run) and the other a flat pressure, so the cell gradient, their average, balances only part of the force (about 60%), and the rest accelerates the fluid, towards the jump from both sides. Next to a wall the cell gradient is built with the wall value of the pressure, and the same mismatch appears. Most of this velocity lives in the cell values: the face fluxes, which carry the mass, stay below 0.006. But the cell values are the velocity field the solver reports.
 
 ![Spurious velocity with standard Rhie-Chow](/assets/projects/Checkerboard-Rhie-Chow/spurious_map.png)
 
 *Magnitude of the velocity with standard Rhie–Chow in the hydrostatic test: the fluid should be at rest. Darker = faster.*
+
+<video src="/assets/projects/Checkerboard-Rhie-Chow/jump_cell.mp4" poster="/assets/projects/Checkerboard-Rhie-Chow/jump_cell_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*The cell just below the jump, with standard Rhie–Chow. Its lower face sees a steep pressure slope, its upper face none, and the cell gradient is the average of the two: about 60% of the force, and the rest accelerates the fluid. With the balanced force the cell force is also built as the average of its two face values: the faces see g and 0, the cell g/2 on both sides, and the two cancel. Slopes and percentages from the converged fields of collocated.c, 32 × 32 cells.*
 
 - **The balanced force fixes both.** If the body force is evaluated on the faces and enters the face velocity exactly like the pressure gradient, and the cell force is reconstructed from the face forces in the same way as the cell pressure gradient, then pressure and force cancel identically at every face. The fluid stays at rest down to the level of the iterative convergence, and the pressure matches the exact one to the same level.
 
@@ -117,7 +141,7 @@ So refinement helps, but on a real mesh "small" may not be small enough. Between
 ## 6. What this means in practice
 
 - **Every collocated solver needs Rhie–Chow, or an equivalent.** In OpenFOAM it is built into the pressure equation of every solver (`HbyA`, `phiHbyA`, `rAU`). It is not optional and it is not a setting: without it, nothing would stop the pressure from checkerboarding.
-- **Rhie–Chow has side effects.** Depending on how it is written, the converged solution can depend on the under-relaxation factor or on the time step. Modern implementations add corrections to remove these dependencies; OpenFOAM's `ddtCorr` is the one for the time step.
+- **Rhie–Chow has side effects.** Depending on how it is written, the converged solution can depend on the under-relaxation factor or on the time step. Modern implementations add corrections to remove these dependencies; OpenFOAM's `ddtCorr` is the one for the time step. The solver here has the first problem, because $D = \text{volume}/a_P$ is taken from the *relaxed* momentum coefficient. On the hydrostatic test (32², g = 10), changing only the momentum under-relaxation from 0.3 to 0.5, 0.7 and 0.9 changes the converged spurious velocity from 0.093 to 0.112, 0.125 and 0.137, and the pressure error from 0.099 to 0.088, 0.079 and 0.072. The pressure under-relaxation has no effect (at 0.7, lowering it from 0.3 to 0.1 gives the same numbers; at 0.9 it had to be lowered to 0.1 for the run to converge), and the linear and balanced variants give the same answer for every setting.
 - **Body forces must be balanced with the pressure gradient.** This is why OpenFOAM's buoyant and multiphase solvers do not solve for $p$ directly, but for $p_{rgh} = p - \rho\,\mathbf{g}\cdot\mathbf{h}$, and add the gravity term on the faces (`ghf * fvc::snGrad(rho)`) inside the flux, exactly like the "balanced force" variant here. The same idea for surface tension is the *balanced-force* algorithm of Francois et al. (2006).
 - **Spurious currents are a symptom.** In a VOF simulation of a droplet or a bubble at rest, any velocity is spurious; its magnitude is a standard check of how well a solver balances pressure, gravity and surface tension.
 - **When a pressure field looks noisy cell by cell, think of decoupling first.** A pressure that zig-zags while the velocity looks fine is the classic signature, whether from a missing correction, an inconsistent boundary condition or a force that is not balanced.
@@ -132,5 +156,7 @@ gcc -O3 -march=native collocated.c -o collocated -lm
 mkdir -p out
 ./collocated out 32 0 0 1      # lid-driven cavity, Re = 100
 ./collocated out 32 0 10 0     # fluid at rest with a jump in the body force
+AU=0.5 AP=0.3 ./collocated out 32 0 10 0   # other under-relaxation factors (default 0.7, 0.3)
+SNAP=1 ./collocated out 32 0 10 0          # also write p and |u| at every iteration
 mkdir -p figures && python3 plot_cb.py out figures
 ```

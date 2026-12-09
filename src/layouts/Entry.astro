@@ -70,6 +70,22 @@ const toc = headings.filter((h) => h.depth <= 2);
       a.appendChild(img);
     });
 
+    // animations play once, the first time they are on screen; afterwards only on request
+    const vio = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const v = e.target as HTMLVideoElement;
+          vio.unobserve(v);
+          v.play().catch(() => {});
+        }),
+      { threshold: 0.6 },
+    );
+    document.querySelectorAll<HTMLVideoElement>('.prose video').forEach((v) => {
+      v.muted = true;
+      vio.observe(v);
+    });
+
     const bar = document.getElementById('progress');
     if (!bar) return;
 

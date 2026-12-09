@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 652" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+<rect width="672" height="652" fill="#08090a"/>
+<text x="20" y="26" fill="#e6e6e6" font-size="14">One-way latency of a cache line between two logical CPUs (ns)</text>
+<text x="112" y="106.0" fill="#8a8f94" text-anchor="end">core 0 · cpu 0</text>
+<text x="152.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 0</text>
+<rect x="120" y="70" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="184" y="70" width="62" height="62" fill="#4a3222"/>
+<text x="215.0" y="106.0" fill="#e6e6e6" text-anchor="middle">29</text>
+<rect x="248" y="70" width="62" height="62" fill="#e26f1b"/>
+<text x="279.0" y="106.0" fill="#08090a" text-anchor="middle">122</text>
+<rect x="312" y="70" width="62" height="62" fill="#ff7a1a"/>
+<text x="343.0" y="106.0" fill="#08090a" text-anchor="middle">140</text>
+<rect x="376" y="70" width="62" height="62" fill="#c4631d"/>
+<text x="407.0" y="106.0" fill="#08090a" text-anchor="middle">104</text>
+<rect x="440" y="70" width="62" height="62" fill="#d1681c"/>
+<text x="471.0" y="106.0" fill="#08090a" text-anchor="middle">112</text>
+<rect x="504" y="70" width="62" height="62" fill="#e5701b"/>
+<text x="535.0" y="106.0" fill="#08090a" text-anchor="middle">124</text>
+<rect x="568" y="70" width="62" height="62" fill="#eb721b"/>
+<text x="599.0" y="106.0" fill="#08090a" text-anchor="middle">128</text>
+<text x="112" y="170.0" fill="#8a8f94" text-anchor="end">core 0 · cpu 4</text>
+<text x="216.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 4</text>
+<rect x="120" y="134" width="62" height="62" fill="#4a3222"/>
+<text x="151.0" y="170.0" fill="#e6e6e6" text-anchor="middle">28</text>
+<rect x="184" y="134" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="248" y="134" width="62" height="62" fill="#e6701b"/>
+<text x="279.0" y="170.0" fill="#08090a" text-anchor="middle">125</text>
+<rect x="312" y="134" width="62" height="62" fill="#ca651c"/>
+<text x="343.0" y="170.0" fill="#08090a" text-anchor="middle">108</text>
+<rect x="376" y="134" width="62" height="62" fill="#c8641c"/>
+<text x="407.0" y="170.0" fill="#08090a" text-anchor="middle">106</text>
+<rect x="440" y="134" width="62" height="62" fill="#b45c1d"/>
+<text x="471.0" y="170.0" fill="#08090a" text-anchor="middle">94</text>
+<rect x="504" y="134" width="62" height="62" fill="#c7641c"/>
+<text x="535.0" y="170.0" fill="#08090a" text-anchor="middle">106</text>
+<rect x="568" y="134" width="62" height="62" fill="#d86b1c"/>
+<text x="599.0" y="170.0" fill="#08090a" text-anchor="middle">116</text>
+<text x="112" y="234.0" fill="#8a8f94" text-anchor="end">core 1 · cpu 1</text>
+<text x="280.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 1</text>
+<rect x="120" y="198" width="62" height="62" fill="#fe7a1a"/>
+<text x="151.0" y="234.0" fill="#08090a" text-anchor="middle">140</text>
+<rect x="184" y="198" width="62" height="62" fill="#f6761a"/>
+<text x="215.0" y="234.0" fill="#08090a" text-anchor="middle">135</text>
+<rect x="248" y="198" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="312" y="198" width="62" height="62" fill="#4a3222"/>
+<text x="343.0" y="234.0" fill="#e6e6e6" text-anchor="middle">29</text>
+<rect x="376" y="198" width="62" height="62" fill="#d0671c"/>
+<text x="407.0" y="234.0" fill="#08090a" text-anchor="middle">111</text>
+<rect x="440" y="198" width="62" height="62" fill="#cd661c"/>
+<text x="471.0" y="234.0" fill="#08090a" text-anchor="middle">109</text>
+<rect x="504" y="198" width="62" height="62" fill="#d2681c"/>
+<text x="535.0" y="234.0" fill="#08090a" text-anchor="middle">112</text>
+<rect x="568" y="198" width="62" height="62" fill="#e9711b"/>
+<text x="599.0" y="234.0" fill="#08090a" text-anchor="middle">126</text>
+<text x="112" y="298.0" fill="#8a8f94" text-anchor="end">core 1 · cpu 5</text>
+<text x="344.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 5</text>
+<rect x="120" y="262" width="62" height="62" fill="#e7701b"/>
+<text x="151.0" y="298.0" fill="#08090a" text-anchor="middle">125</text>
+<rect x="184" y="262" width="62" height="62" fill="#c9651c"/>
+<text x="215.0" y="298.0" fill="#08090a" text-anchor="middle">107</text>
+<rect x="248" y="262" width="62" height="62" fill="#4b3322"/>
+<text x="279.0" y="298.0" fill="#e6e6e6" text-anchor="middle">29</text>
+<rect x="312" y="262" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="376" y="262" width="62" height="62" fill="#b45c1d"/>
+<text x="407.0" y="298.0" fill="#08090a" text-anchor="middle">94</text>
+<rect x="440" y="262" width="62" height="62" fill="#b65d1d"/>
+<text x="471.0" y="298.0" fill="#08090a" text-anchor="middle">95</text>
+<rect x="504" y="262" width="62" height="62" fill="#c5631d"/>
+<text x="535.0" y="298.0" fill="#08090a" text-anchor="middle">105</text>
+<rect x="568" y="262" width="62" height="62" fill="#c8641c"/>
+<text x="599.0" y="298.0" fill="#08090a" text-anchor="middle">106</text>
+<text x="112" y="362.0" fill="#8a8f94" text-anchor="end">core 2 · cpu 2</text>
+<text x="408.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 2</text>
+<rect x="120" y="326" width="62" height="62" fill="#d96b1c"/>
+<text x="151.0" y="362.0" fill="#08090a" text-anchor="middle">116</text>
+<rect x="184" y="326" width="62" height="62" fill="#d86b1c"/>
+<text x="215.0" y="362.0" fill="#08090a" text-anchor="middle">116</text>
+<rect x="248" y="326" width="62" height="62" fill="#d5691c"/>
+<text x="279.0" y="362.0" fill="#08090a" text-anchor="middle">114</text>
+<rect x="312" y="326" width="62" height="62" fill="#d4691c"/>
+<text x="343.0" y="362.0" fill="#08090a" text-anchor="middle">114</text>
+<rect x="376" y="326" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="440" y="326" width="62" height="62" fill="#4a3222"/>
+<text x="471.0" y="362.0" fill="#e6e6e6" text-anchor="middle">29</text>
+<rect x="504" y="326" width="62" height="62" fill="#c7641c"/>
+<text x="535.0" y="362.0" fill="#08090a" text-anchor="middle">106</text>
+<rect x="568" y="326" width="62" height="62" fill="#cd661c"/>
+<text x="599.0" y="362.0" fill="#08090a" text-anchor="middle">109</text>
+<text x="112" y="426.0" fill="#8a8f94" text-anchor="end">core 2 · cpu 6</text>
+<text x="472.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 6</text>
+<rect x="120" y="390" width="62" height="62" fill="#d1681c"/>
+<text x="151.0" y="426.0" fill="#08090a" text-anchor="middle">112</text>
+<rect x="184" y="390" width="62" height="62" fill="#ca651c"/>
+<text x="215.0" y="426.0" fill="#08090a" text-anchor="middle">107</text>
+<rect x="248" y="390" width="62" height="62" fill="#d66a1c"/>
+<text x="279.0" y="426.0" fill="#08090a" text-anchor="middle">115</text>
+<rect x="312" y="390" width="62" height="62" fill="#bc5f1d"/>
+<text x="343.0" y="426.0" fill="#08090a" text-anchor="middle">99</text>
+<rect x="376" y="390" width="62" height="62" fill="#4a3222"/>
+<text x="407.0" y="426.0" fill="#e6e6e6" text-anchor="middle">29</text>
+<rect x="440" y="390" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="504" y="390" width="62" height="62" fill="#b15b1d"/>
+<text x="535.0" y="426.0" fill="#08090a" text-anchor="middle">92</text>
+<rect x="568" y="390" width="62" height="62" fill="#c9651c"/>
+<text x="599.0" y="426.0" fill="#08090a" text-anchor="middle">107</text>
+<text x="112" y="490.0" fill="#8a8f94" text-anchor="end">core 3 · cpu 3</text>
+<text x="536.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 3</text>
+<rect x="120" y="454" width="62" height="62" fill="#e6701b"/>
+<text x="151.0" y="490.0" fill="#08090a" text-anchor="middle">124</text>
+<rect x="184" y="454" width="62" height="62" fill="#cd661c"/>
+<text x="215.0" y="490.0" fill="#08090a" text-anchor="middle">109</text>
+<rect x="248" y="454" width="62" height="62" fill="#e6701b"/>
+<text x="279.0" y="490.0" fill="#08090a" text-anchor="middle">125</text>
+<rect x="312" y="454" width="62" height="62" fill="#e46f1b"/>
+<text x="343.0" y="490.0" fill="#08090a" text-anchor="middle">124</text>
+<rect x="376" y="454" width="62" height="62" fill="#c0611d"/>
+<text x="407.0" y="490.0" fill="#08090a" text-anchor="middle">101</text>
+<rect x="440" y="454" width="62" height="62" fill="#b25b1d"/>
+<text x="471.0" y="490.0" fill="#08090a" text-anchor="middle">92</text>
+<rect x="504" y="454" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="568" y="454" width="62" height="62" fill="#493222"/>
+<text x="599.0" y="490.0" fill="#e6e6e6" text-anchor="middle">28</text>
+<text x="112" y="554.0" fill="#8a8f94" text-anchor="end">core 3 · cpu 7</text>
+<text x="600.0" y="60" fill="#8a8f94" text-anchor="middle">cpu 7</text>
+<rect x="120" y="518" width="62" height="62" fill="#c4631d"/>
+<text x="151.0" y="554.0" fill="#08090a" text-anchor="middle">104</text>
+<rect x="184" y="518" width="62" height="62" fill="#d2681c"/>
+<text x="215.0" y="554.0" fill="#08090a" text-anchor="middle">112</text>
+<rect x="248" y="518" width="62" height="62" fill="#e26e1b"/>
+<text x="279.0" y="554.0" fill="#08090a" text-anchor="middle">122</text>
+<rect x="312" y="518" width="62" height="62" fill="#e36f1b"/>
+<text x="343.0" y="554.0" fill="#08090a" text-anchor="middle">123</text>
+<rect x="376" y="518" width="62" height="62" fill="#c2621d"/>
+<text x="407.0" y="554.0" fill="#08090a" text-anchor="middle">103</text>
+<rect x="440" y="518" width="62" height="62" fill="#c9651c"/>
+<text x="471.0" y="554.0" fill="#08090a" text-anchor="middle">107</text>
+<rect x="504" y="518" width="62" height="62" fill="#4a3222"/>
+<text x="535.0" y="554.0" fill="#e6e6e6" text-anchor="middle">29</text>
+<rect x="568" y="518" width="62" height="62" fill="#08090a" stroke="#23272b"/>
+<rect x="119" y="69" width="128" height="128" fill="none" stroke="#e6e6e6" stroke-width="1.5"/>
+<rect x="247" y="197" width="128" height="128" fill="none" stroke="#e6e6e6" stroke-width="1.5"/>
+<rect x="375" y="325" width="128" height="128" fill="none" stroke="#e6e6e6" stroke-width="1.5"/>
+<rect x="503" y="453" width="128" height="128" fill="none" stroke="#e6e6e6" stroke-width="1.5"/>
+<text x="20" y="628" fill="#8a8f94">framed squares: the two hyperthreads of one physical core (shared L1/L2)</text>
+</svg>

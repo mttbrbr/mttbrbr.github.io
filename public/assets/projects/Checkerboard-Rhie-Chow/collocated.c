@@ -1,17 +1,24 @@
 /**
  * Pressure checkerboarding on a collocated grid, and how Rhie-Chow removes it.
  *
- * Steady 2D lid-driven cavity, Re = 100, N x N cells. Velocity AND pressure
+ * Steady 2D square cavity, N x N cells: lid-driven (Re = 100) or a fluid at rest
+ * under a body force that jumps at mid-height. Velocity AND pressure
  * stored at the cell centres (collocated, like OpenFOAM). SIMPLE algorithm,
- * first-order upwind convection, Gauss-Seidel inner solvers.
+ * first-order upwind convection, Gauss-Seidel for momentum, conjugate gradient
+ * for the pressure correction.
  *
- * The only difference between the two runs is how the face velocity (and so
+ * The only difference between the three runs is how the face velocity (and so
  * the mass flux) is obtained from the cell values:
  *   linear     : u_f = average of the two cells
  *   Rhie-Chow  : u_f = average - D_f [ (p_N - p_P)/h - average of cell gradients ]
+ *   balanced   : Rhie-Chow, with the body force treated on the faces like grad p
  *
  * Build: gcc -O3 -march=native collocated.c -o collocated -lm
- * Run:   ./collocated outdir [N]
+ * Run:   ./collocated outdir [N] [checkerboard amplitude] [g] [lid]
+ *
+ * Optional environment variables (defaults give the runs of the article):
+ *   AU, AP  under-relaxation of momentum and pressure (default 0.7 and 0.3)
+ *   SNAP=k  also write p and |u| every k outer iterations: snap_<method>_<iter>_p.csv / _vel.csv
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -190,6 +197,9 @@ int main(int argc, char **argv) {
     double amp0 = argc > 3 ? atof(argv[3]) : 0.0;   /* initial checkerboard amplitude in p */
     g = argc > 4 ? atof(argv[4]) : 0.0;             /* body force in y: +g below y = 0.5, -g above */
     lid = argc > 5 ? atof(argv[5]) : 1.0;
+    if (getenv("AU")) au = atof(getenv("AU"));
+    if (getenv("AP")) ap = atof(getenv("AP"));
+    int snap = getenv("SNAP") ? atoi(getenv("SNAP")) : 0;
     int n = N * N;
     char path[512];
     snprintf(path, sizeof path, "%s/history_N%d_a%g_g%g.csv", dir, N, amp0, g); FILE *hf = fopen(path, "w");
@@ -217,6 +227,20 @@ int main(int argc, char **argv) {
             double m = mass_imbalance(b);
             if (m0 < 0) m0 = m;
             fprintf(hf, "%s,%d,%.6e\n", name, it, m / m0);
+            if (snap && (it == 1 || it % snap == 0)) {
+                double mean = 0; for (int c = 0; c < n; c++) mean += p[c];
+                mean /= n;
+                for (int k = 0; k < 2; k++) {
+                    snprintf(path, sizeof path, "%s/snap_%s_%05d_%s.csv", dir, name, it, k ? "vel" : "p");
+                    FILE *sf = fopen(path, "w");
+                    for (int j = 0; j < N; j++) {
+                        for (int i = 0; i < N; i++)
+                            fprintf(sf, "%s%.6e", i ? "," : "", k ? hypot(u[C(i, j)], v[C(i, j)]) : p[C(i, j)] - mean);
+                        fprintf(sf, "\n");
+                    }
+                    fclose(sf);
+                }
+            }
             if (m / m0 < 1e-7 && it > 10) break;
             solve_pc(pc, b, 0.01, 4 * n);
             /* correct face velocities (consistent with the operator), cell velocities and pressure */

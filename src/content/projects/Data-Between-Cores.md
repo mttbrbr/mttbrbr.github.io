@@ -7,10 +7,12 @@ excerpt: "A parallel CFD run is as fast as its slowest core and as cheap as the 
 
 ## Technical Index
 1. [**Why cores have to talk**](#why) — Domain decomposition and halo cells
-2. [**The price of a message**](#pingpong) — Latency and bandwidth between two cores
-3. [**Where the messages come from**](#decomp) — Four ways to split a mesh
-4. [**A real halo exchange**](#halo) — Compute, exchange and waiting, measured
-5. [**What this means for real CFD**](#realcfd) — From a laptop to `decomposeParDict`
+2. [**Where the data lives**](#map) — A map of the chip
+3. [**The journey of one value**](#journey) — A cache line moving from core to core
+4. [**The price of a message**](#pingpong) — Latency and bandwidth between two cores
+5. [**Where the messages come from**](#decomp) — Four ways to split a mesh
+6. [**A real halo exchange**](#halo) — Compute, exchange and waiting, measured
+7. [**What this means for real CFD**](#realcfd) — From a laptop to `decomposeParDict`
 
 In the [previous article](/projects/data-locality-cfd/) I looked at how data moves *inside* one core: caches, cache lines, layouts. Here the question is the next one: what happens when the data has to move *between* cores.
 
@@ -21,6 +23,10 @@ A parallel CFD solver (OpenFOAM, Fluent, SU2…) splits the mesh into subdomains
 
 The standard solution is the **halo** (or *ghost cells*): every process keeps a read-only copy of the neighbouring cells owned by other processes. At every iteration, before computing, it receives fresh values for its halo and sends the values its neighbours need. In OpenFOAM these are the `processor` boundary patches that `decomposePar` creates.
 
+<video src="/assets/projects/Data-Between-Cores/halo_split.mp4" poster="/assets/projects/Data-Between-Cores/halo_split_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*A mesh cut into four subdomains. The cut faces have their two sides on different cores; the bottom-left subdomain keeps read-only copies (its halo) of the neighbouring cells, and they must be refreshed at every iteration.*
+
 So every iteration of a parallel solver is made of three parts:
 
 1. **compute**: update the owned cells, using owned and halo values;
@@ -29,10 +35,50 @@ So every iteration of a parallel solver is made of three parts:
 
 Only the first part is useful work. The other two are the price of running in parallel, and both depend on how the mesh was cut.
 
-<a name="pingpong"></a>
-## 2. The price of a message
+Before measuring that price, it helps to see where a halo value physically is, and what "sending it" means inside the chip.
 
-First, the raw cost. [pingpong.c](/assets/projects/Data-Between-Cores/pingpong.c) is the classic MPI ping-pong: two processes, pinned on two different physical cores, send a message back and forth thousands of times, for sizes from 8 bytes to 64 MB. On a single machine Open MPI does not use a network: the message is copied through shared memory.
+<a name="map"></a>
+## 2. Where the data lives
+
+All the measurements in this article come from one laptop chip, an Intel i7-1165G7. Simplified, it looks like this:
+
+<video src="/assets/projects/Data-Between-Cores/chip_map.mp4" poster="/assets/projects/Data-Between-Cores/chip_map_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*A simplified map of the i7-1165G7: four cores with private caches, a ring bus, four slices of shared L3, the memory controller and the RAM outside the chip.*
+
+- Every **core** has its own **L1** (48 KB of data) and **L2** (1.25 MB). They are *private*: no other core can read them directly.
+- The **L3** (12 MB) is *shared*, but it is not one block: it is split into four **slices**, one next to each core. Every memory address belongs to exactly one slice.
+- A **ring bus** connects cores, L3 slices and the **memory controller**. Anything that moves between two cores, or between a core and the RAM, travels on this ring. (The real ring also connects the integrated GPU and the I/O; they play no part here, so the map leaves them out.)
+
+When two MPI processes on the same machine "exchange a message through shared memory", nothing is sent in the network sense. One process writes into a buffer, the other reads it. But to read it, the data has to move from the private cache of the writer to the private cache of the reader, over the ring. The next section follows that trip.
+
+<a name="journey"></a>
+## 3. The journey of one value
+
+Caches do not move single values: they move **cache lines** of 64 bytes, as in the [previous article](/projects/data-locality-cfd/). When several cores keep a copy of the same line, the hardware must ensure that nobody reads a stale value. This is the job of the **coherence protocol** (MESI on Intel: every line in every cache is *Modified*, *Exclusive*, *Shared* or *Invalid*). The rule that matters here: **to write a line, a core must own the only valid copy**. Every other copy is invalidated first.
+
+So when core 0 writes a halo value and core 1 then reads it, this is what happens:
+
+<video src="/assets/projects/Data-Between-Cores/cache_line_trip.mp4" poster="/assets/projects/Data-Between-Cores/cache_line_trip_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*One cache line bounced between core 0 and core 1, as in the benchmark below (simplified MESI). Core 1 reads: it misses and asks the L3 slice that tracks the address, which knows that core 0 holds a modified copy and forwards the request. Core 0 sends a copy over the ring and both copies become Shared. Then core 1 writes: core 0's copy has to be invalidated first, and only then core 1 holds the line in state M.*
+
+Every hand-off is made of small trips on the chip: request, forward, data, invalidation. How long does it take? [c2c.c](/assets/projects/Data-Between-Cores/c2c.c) measures it directly. Two threads, pinned to two logical CPUs, bounce one integer that lives alone in a cache line: one writes `n`, the other waits for it and writes `n + 1`, and so on, 200 000 times. Every step forces the line to change owner.
+
+![One-way latency of a cache line between every pair of logical CPUs](/assets/projects/Data-Between-Cores/c2c_latency.svg)
+
+*One-way latency in nanoseconds (half of a round trip), median of 7 runs for each pair of logical CPUs. Logical CPUs k and k+4 are the two hyperthreads of physical core k.*
+
+- **Same physical core: about 29 ns.** The two hyperthreads share L1 and L2: the line never leaves the core.
+- **Different physical cores: 90 to 140 ns**, a few hundred clock cycles. The line has to go through the ring and the L3 slice that tracks it.
+- **Distance on the ring does not show.** Core 0 to core 1 is not faster than core 0 to core 3. Whatever an extra hop costs on a ring this small, it is hidden by the run-to-run noise (with the `powersave` governor the clock moves a lot).
+
+About 100 ns is the floor for anything that one core tells another one. An MPI message is built on top of it: the data, a flag that says "it's ready", the bookkeeping of the queues. Each of these needs at least one cache line hand-off, plus the software around it. So it is no surprise that the smallest MPI message in the next section costs about 0.3 µs, roughly three times this floor.
+
+<a name="pingpong"></a>
+## 4. The price of a message
+
+First, the raw cost. [pingpong.c](/assets/projects/Data-Between-Cores/pingpong.c) is the classic MPI ping-pong: two processes, pinned on two different physical cores, send a message back and forth thousands of times, for sizes from 8 bytes to 64 MB. On a single machine Open MPI does not use a network: the message is copied through shared memory, which means cache lines travelling on the ring as in the previous section.
 
 ### Test configuration
 - CPU: Intel Core i7-1165G7, 4 physical cores (8 threads), L2 1.25 MB per core, L3 12 MB shared
@@ -58,13 +104,21 @@ First, the raw cost. [pingpong.c](/assets/projects/Data-Between-Cores/pingpong.c
 Three things stand out:
 
 - **Small messages cost a fixed price.** Up to about 64 bytes the time does not depend on size: about **0.3 µs**, roughly a thousand clock cycles, just to deliver a message from one core to the next. That is the *latency*. Sending 8 bytes uses 0.2% of the available bandwidth.
-- **There is a step at 4 KB.** Below it, MPI copies small messages eagerly into a shared buffer; above it, it switches to a different protocol (a handshake, then the copy), which costs an extra round trip. Many small halo messages pay the latency over and over; one bigger message pays it once.
+- **There is a step at 4 KB.** Below it, MPI copies small messages eagerly into a shared buffer; from 4 KB on (the 4096-byte limit of Open MPI includes a small header, so a 4 KB message is already over it), it switches to a different protocol: a handshake, then the copy, which costs extra messages. On this machine Open MPI does the big copy with CMA, a kernel call that lets the receiver copy straight from the sender's memory, with no intermediate buffer. In one run with CMA disabled (`--mca smsc ^cma`), the bandwidth at 4 MB dropped from about 16 to 12 GB/s. Many small halo messages pay the latency over and over; one bigger message pays it once.
 - **Bandwidth falls after the L3 cache.** It peaks at **16 GB/s** for 4 MB messages, then drops to **8–10 GB/s** from 8 MB on. A message travels through memory: as long as sender buffer, receiver buffer and the copy fit in the shared L3, the copy runs at cache speed; beyond that, it goes through RAM. Data locality again, this time between cores.
+
+<video src="/assets/projects/Data-Between-Cores/eager_rendezvous.mp4" poster="/assets/projects/Data-Between-Cores/eager_rendezvous_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*Under 4 KB the message is copied into a shared buffer together with a flag and copied out by the receiver. From 4 KB on, the sender first announces where the data is, the receiver copies it straight from the sender's memory (CMA, single copy) and then tells the sender its buffer is free: one message before the data and one after. Simplified: the exact sequence depends on the MPI library and its settings.*
+
+<video src="/assets/projects/Data-Between-Cores/l3_overflow.mp4" poster="/assets/projects/Data-Between-Cores/l3_overflow_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*A ping-pong keeps a send buffer and a receive buffer alive. Up to 4 MB messages both fit in the 12 MB L3; from 8 MB on (16 MB of buffers) part of the copy comes from RAM and the bandwidth halves. Values from the measurement above.*
 
 And these are the *best* numbers you will ever get: two cores on the same chip. Between two machines over a network, the latency is typically several times higher.
 
 <a name="decomp"></a>
-## 3. Where the messages come from
+## 5. Where the messages come from
 
 How many values have to be exchanged, and with how many neighbours, is decided before the run, when the mesh is cut. To see the effect I wrote [decompose.c](/assets/projects/Data-Between-Cores/decompose.c), which builds a test mesh and splits it into 4 subdomains in four ways.
 
@@ -107,7 +161,7 @@ On paper:
 The question is how these numbers turn into time.
 
 <a name="halo"></a>
-## 4. A real halo exchange
+## 6. A real halo exchange
 
 [halo.c](/assets/projects/Data-Between-Cores/halo.c) runs the four decompositions with real MPI processes, one per core. It is not a CFD solver, but it has exactly the structure of one. Every process keeps its own cells (numbered in BFS order, for good locality) plus a halo, and iterates:
 
@@ -161,6 +215,10 @@ With a random split on the big mesh, each process owns 233 000 cells but needs a
 ### Simple: no communication, but someone waits
 Simple exchanges almost nothing (16 KB per iteration, 0.003–0.013 ms). Its problem is the empty block: one core does nothing, and one has 37.5% more cells than the others. Everybody waits for that one in the `Allreduce`: the sync time is 2–3× higher than with the graph methods. On the small mesh this costs a lot (2.30× vs 3.00×).
 
+<video src="/assets/projects/Data-Between-Cores/iteration_gantt.mp4" poster="/assets/projects/Data-Between-Cores/iteration_gantt_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*Small mesh, compute time proportional to the cells of each subdomain: with metis\* the four cores reach the Allreduce together; with simple, the three full blocks have 80 000, 80 000 and 72 768 cells, the fourth none, and the iteration lasts as long as the largest block (37.5% more than a fair share; measured compute: 0.286 against 0.213 ms, 1.34×). Exchange is too short to be seen at this scale. On the big mesh the picture is different, see below.*
+
 ### Graph methods: what is left is the hardware
 With scotch\* and metis\* the exchange is about **5 µs per iteration** on the small mesh, about 2% of the time, and the load is balanced. On the small mesh they reach **3×** on 4 cores. The missing part is the remaining waiting (the cores do not run at exactly the same speed) and probably the fact that, with turbo boost, one core alone can run at a higher clock than four together (I did not measure the clock).
 
@@ -174,10 +232,26 @@ On the big mesh every method except random stops at about **2×**, and simple lo
 
 *Speedup over 1 core, scotch\* and metis\*, median of 3 runs on 2 cores and 5 runs on 4 cores.*
 
-On the big mesh each added core contributes less and less, because it competes for the same bandwidth. This probably also hides part of the imbalance of simple: its idle core leaves more bandwidth to the other three. It is the same wall as in the previous article, seen from the parallel side: **adding cores does not add memory bandwidth**.
+On the big mesh each added core contributes less and less, because it competes for the same bandwidth. How much bandwidth is there? [stream.c](/assets/projects/Data-Between-Cores/stream.c) runs the classic STREAM *triad* (`a[i] = b[i] + s * c[i]` on arrays of 768 MB in total, far beyond the L3) on 1 to 4 cores:
+
+| Cores | Bandwidth (GB/s) | Per core (GB/s) |
+|---|---|---|
+| 1 | 18.8 | 18.8 |
+| 2 | 21.8 | 10.9 |
+| 3 | 21.1 | 7.0 |
+| 4 | 19.1 | 4.8 |
+
+*Median of 3 runs, each the best of 20 repetitions; threads spread over the physical cores. Bytes counted as in STREAM: two reads and one write per element.*
+
+One core alone already takes almost all of it: the second adds 15%, the third and the fourth nothing. Two cores of this laptop are enough to fill the memory controller. The sweep in `halo.c` is not a pure stream: it reaches its neighbours through an index array, and one core alone does not go fast enough to use all of the bandwidth. That is why it still gains 2× on 4 cores. But the ceiling it runs into is this one.
+
+<video src="/assets/projects/Data-Between-Cores/bandwidth_wall.mp4" poster="/assets/projects/Data-Between-Cores/bandwidth_wall_poster.png" muted playsinline controls preload="metadata" style="width:100%"></video>
+
+*STREAM triad on 1, 2 and 4 cores, mostly reads, so the data flows from the RAM to the cores: the total flow through the memory controller stays almost the same (19 to 22 GB/s), and each core gets a smaller share.*
+ This probably also hides part of the imbalance of simple: its idle core leaves more bandwidth to the other three. It is the same wall as in the previous article, seen from the parallel side: **adding cores does not add memory bandwidth**.
 
 <a name="realcfd"></a>
-## 5. What this means for real CFD
+## 7. What this means for real CFD
 
 A 4-core laptop is not a cluster, but the mechanisms are the same, and on a cluster they are usually worse:
 
@@ -191,9 +265,12 @@ A 4-core laptop is not a cluster, but the mechanisms are the same, and on a clus
 The common thread with the previous article: in scientific computing the cost of moving data shapes everything, from a single loop to a whole cluster. Inside a core it is cache lines and strides; between cores it is halos, messages and waiting. In both cases the numerics stay the same, and the time can change by an order of magnitude.
 
 ### Reproduce it
-All the files are available: [pingpong.c](/assets/projects/Data-Between-Cores/pingpong.c), [halo.c](/assets/projects/Data-Between-Cores/halo.c), [decompose.c](/assets/projects/Data-Between-Cores/decompose.c), [Makefile](/assets/projects/Data-Between-Cores/Makefile), [plot_comm.py](/assets/projects/Data-Between-Cores/plot_comm.py) and the raw data [pp_cores.csv](/assets/projects/Data-Between-Cores/pp_cores.csv), [halo_runs.csv](/assets/projects/Data-Between-Cores/halo_runs.csv).
+All the files are available: [c2c.c](/assets/projects/Data-Between-Cores/c2c.c), [plot_c2c.py](/assets/projects/Data-Between-Cores/plot_c2c.py), [stream.c](/assets/projects/Data-Between-Cores/stream.c), [pingpong.c](/assets/projects/Data-Between-Cores/pingpong.c), [halo.c](/assets/projects/Data-Between-Cores/halo.c), [decompose.c](/assets/projects/Data-Between-Cores/decompose.c), [Makefile](/assets/projects/Data-Between-Cores/Makefile), [plot_comm.py](/assets/projects/Data-Between-Cores/plot_comm.py) and the raw data [c2c.csv](/assets/projects/Data-Between-Cores/c2c.csv), [stream.csv](/assets/projects/Data-Between-Cores/stream.csv), [pp_cores.csv](/assets/projects/Data-Between-Cores/pp_cores.csv), [halo_runs.csv](/assets/projects/Data-Between-Cores/halo_runs.csv).
 
 ```bash
+gcc -O2 -pthread c2c.c -o c2c && ./c2c > c2c.csv   # core-to-core latency, ~1 min
+gcc -O3 -march=native -fopenmp stream.c -o stream
+for t in 1 2 3 4; do OMP_NUM_THREADS=$t OMP_PROC_BIND=spread OMP_PLACES=cores ./stream; done
 make all                                   # needs an MPI implementation (mpicc, mpirun)
 mpirun -np 2 --cpu-set 0,1 --bind-to hwthread ./pingpong > pp_cores.csv
 mpirun -np 4 --bind-to core ./halo_small   # ~3 s
