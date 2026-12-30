@@ -16,3 +16,8 @@ npm run build     # static output in dist/
 - Images and files go in `public/` and are referenced as `/path/to/file.png`.
 
 Both collections are merged into the searchable index on the homepage. LaTeX (`$...$`, `$$...$$`) is rendered at build time with KaTeX.
+
+## License
+
+The code is under the [MIT](LICENSE) license. Texts, images and the CV are not: © Matteo Barbieri, all
+rights reserved.
