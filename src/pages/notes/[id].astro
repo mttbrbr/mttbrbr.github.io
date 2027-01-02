@@ -5,7 +5,7 @@ import { SHOW_NOTES } from '../../lib/entries';
 
 export async function getStaticPaths() {
   if (!SHOW_NOTES) return [];
-  const notes = await getCollection('notes', (n) => n.data.published);
+  const notes = await getCollection('notes', (n) => !n.data.draft);
   return notes.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
 }
 
@@ -18,7 +18,7 @@ const { Content, headings } = await render(entry);
   id={entry.id}
   title={entry.data.title}
   date={entry.data.date}
-  tags={entry.data.categories ? [entry.data.categories] : []}
+  tags={entry.data.tags}
   excerpt={entry.data.excerpt}
   body={entry.body ?? ''}
   headings={headings}

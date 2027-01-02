@@ -46,9 +46,9 @@ function plain(md: string): string {
 function build(
   kind: Kind,
   e: CollectionEntry<'projects'> | CollectionEntry<'notes'>,
-  tags: string[],
 ): Entry {
   const body = e.body ?? '';
+  const { tags, excerpt = '' } = e.data;
   const words = body.split(/\s+/).length;
   return {
     kind,
@@ -57,10 +57,10 @@ function build(
     title: e.data.title,
     date: e.data.date,
     tags,
-    excerpt: e.data.excerpt,
-    excerptHtml: inlineMath(e.data.excerpt),
+    excerpt,
+    excerptHtml: inlineMath(excerpt),
     minutes: Math.max(1, Math.round(words / 220)),
-    searchText: [e.data.title, e.data.excerpt, tags.join(' '), plain(body)]
+    searchText: [e.data.title, excerpt, tags.join(' '), plain(body)]
       .join(' ')
       .toLowerCase(),
   };
@@ -68,11 +68,11 @@ function build(
 
 /** Projects and notes merged into a single, date-sorted feed. */
 export async function getAllEntries(): Promise<Entry[]> {
-  const projects = await getCollection('projects', (p) => p.data.published);
-  const notes = SHOW_NOTES ? await getCollection('notes', (n) => n.data.published) : [];
+  const projects = await getCollection('projects', (p) => !p.data.draft);
+  const notes = SHOW_NOTES ? await getCollection('notes', (n) => !n.data.draft) : [];
   return [
-    ...projects.map((p) => build('project', p, p.data.tech)),
-    ...notes.map((n) => build('note', n, n.data.categories ? [n.data.categories] : [])),
+    ...projects.map((p) => build('project', p)),
+    ...notes.map((n) => build('note', n)),
   ].sort((a, b) => b.date.valueOf() - a.date.valueOf());
 }
 

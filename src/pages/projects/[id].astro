@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Entry from '../../layouts/Entry.astro';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects', (p) => p.data.published);
+  const projects = await getCollection('projects', (p) => !p.data.draft);
   return projects.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
 }
 
@@ -16,7 +16,7 @@ const { Content, headings } = await render(entry);
   id={entry.id}
   title={entry.data.title}
   date={entry.data.date}
-  tags={entry.data.tech}
+  tags={entry.data.tags}
   excerpt={entry.data.excerpt}
   body={entry.body ?? ''}
   headings={headings}

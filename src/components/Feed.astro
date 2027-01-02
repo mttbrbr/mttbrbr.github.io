@@ -65,7 +65,7 @@ const hasNotes = entries.some((e) => e.kind === 'note');
               <span class="muted">· {e.minutes} min</span>
             </div>
             <h3 transition:name={`title-${e.kind}-${e.id}`}>{e.title}</h3>
-            <p class="excerpt muted" set:html={e.excerptHtml} />
+            {e.excerptHtml && <p class="excerpt muted" set:html={e.excerptHtml} />}
             <div class="tags">
               {e.tags.map((t) => (
                 <span class="tag">{t}</span>

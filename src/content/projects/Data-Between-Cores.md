@@ -1,7 +1,7 @@
 ---
 title: "Moving Data Between Cores"
 date: 2026-11-22
-tech: ["C", "MPI", "CFD", "Linux"]
+tags: ["C", "MPI", "CFD", "Linux"]
 excerpt: "A parallel CFD run is as fast as its slowest core and as cheap as the data it exchanges. Measuring MPI messages, halo exchange and domain decomposition on a 4-core laptop."
 ---
 

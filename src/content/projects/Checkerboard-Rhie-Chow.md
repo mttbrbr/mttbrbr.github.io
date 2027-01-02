@@ -1,7 +1,7 @@
 ---
 title: "Checkerboards, Rhie-Chow and Spurious Currents"
 date: 2026-11-22
-tech: ["C", "CFD", "Numerical Methods", "OpenFOAM"]
+tags: ["C", "CFD", "Numerical Methods", "OpenFOAM"]
 excerpt: "Storing velocity and pressure in the same place makes a solver simple, and lets a zig-zag pressure field pass completely unnoticed. A small collocated solver shows the checkerboard, how Rhie-Chow interpolation removes it, and why interFoam needs one more trick to avoid spurious currents."
 ---
 

@@ -259,3 +259,37 @@ a {
   overflow-y: hidden;
   padding: 0.4em 0;
 }
+
+/* ---------- callouts: > [!NOTE] ---------- */
+.prose .callout {
+  --c: #4493f8;
+  margin-block: 1.6em;
+  padding: 0.9em 1.1em;
+  border-left: 3px solid var(--c);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c) 9%, transparent);
+}
+.prose .callout-tip {
+  --c: #3fb950;
+}
+.prose .callout-important {
+  --c: #ab7df8;
+}
+.prose .callout-warning {
+  --c: #d29922;
+}
+.prose .callout-caution {
+  --c: #f85149;
+}
+.prose .callout > * {
+  margin-block: 0;
+}
+.prose .callout > * + * {
+  margin-top: 0.6em;
+}
+.prose .callout-title {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--c);
+}

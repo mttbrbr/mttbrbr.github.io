@@ -1,9 +1,9 @@
 ---
 title: "Pressure-Based vs Density-Based at Low Mach"
 date: 2026-11-22
-tech: ["C", "CFD", "Numerical Methods", "Compressible Flow"]
+tags: ["C", "CFD", "Numerical Methods", "Compressible Flow"]
 excerpt: "Why a density-based solver cannot simply be used for incompressible flow: stiffness, dissipation that scales with the speed of sound and round-off, measured on the 1D Euler equations, and what the all-speed (preconditioning) treatment changes."
-published: false
+draft: true
 ---
 
 ## Technical Index

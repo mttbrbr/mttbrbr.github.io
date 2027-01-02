@@ -9,7 +9,7 @@ interface Props {
   title: string;
   date: Date;
   tags: string[];
-  excerpt: string;
+  excerpt?: string;
   body: string;
   headings: MarkdownHeading[];
 }
@@ -30,7 +30,7 @@ const toc = headings.filter((h) => h.depth <= 2);
         <span class="muted">· {minutes} min read</span>
       </div>
       <h1 transition:name={`title-${kind}-${id}`}>{title}</h1>
-      <p class="lead muted" set:html={inlineMath(excerpt)} />
+      {excerpt && <p class="lead muted" set:html={inlineMath(excerpt)} />}
       <div class="tags">{tags.map((t) => <span class="tag">{t}</span>)}</div>
     </header>
 

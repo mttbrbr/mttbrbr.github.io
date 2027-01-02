@@ -1,7 +1,7 @@
 ---
 title: "Same Case, More Cores, Different Answer"
 date: 2026-11-22
-tech: ["C", "MPI", "CFD", "Turbulence"]
+tags: ["C", "MPI", "CFD", "Turbulence"]
 excerpt: "Run the same turbulent simulation on 1, 2, 4 and 8 processes and you get four different flows. Nothing is wrong: the last bit of a parallel sum changes, and chaos does the rest. A small 2D turbulence solver shows how fast, why it only happens in turbulent flows, and what can and cannot be compared."
 ---
 

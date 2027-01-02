@@ -1,7 +1,7 @@
 ---
 title: "Data Locality in CFD"
 date: 2026-11-22
-tech: ["C", "CFD", "Linux", "Hardware"]
+tags: ["C", "CFD", "Linux", "Hardware"]
 excerpt: "Same equations, same compiler, same machine, up to 20× difference in runtime. A small 2D Navier-Stokes solver shows why scientific codes must be designed around how data sits in memory."
 ---
 
